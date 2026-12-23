@@ -1,0 +1,27 @@
+name: check
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check 96 demo URLs
+        run: |
+          base=https://naghamoffers.github.io/london-website-demos
+          for i in $(seq 1 30); do if curl -s "$base/norman-boulton-hair/" | grep -qi 'Seven Hair'; then echo "waiting for Pages rebuild $i"; sleep 10; else echo "Pages rebuild live"; break; fi; done
+          slugs="pj-landscape female-driving-instructor-bsm eat-me-supper-club the-jerkkitchen london-bass-lessons trystan-winn-davies goncalo-morgado-services j-j-removals-transport fiona-moodie-yoga movement-with-leigh serdi-cutz the-learning-hub-tooting lolas-homecare-service little-stars-events-co ironed-with-love dante-music-lessons wing-chun-evolution-london sadie-levy-gale-tutor bloomsbury-facilities-co tilda-coleman-tutor all-property-maintenance baking-love-london ko-gardening-services blossom-bloom-salon heating-for-london heatsmart-london-ltd east-london-gas-heating gmw-plumbing-and-heating a-l-heating rachels-fish-stop hiva-supermarket do-it-bespoke-ltd all-by-annie london-raynor-massage robusta-movement skin-and-tonic wumu-beauty-wellness beauty-woman-salon adriano-building-contractors switch-green-electrical crystal-fresh-pro rae-and-shine timeless-palette come-draw-london litalia-da-vivere carla-boixadera-life-mentor rjk-arfeen-and-co alexis-london-beauty bdc-beta-design-collective route-9-travel-uk vivesco-events fitinapocket local-tree-care muscleclean-fitness-training balthasar-irvine-personal-training growthdevelopementelitewest ravens-tennis-club battersea-ironsides-cricket-club the-1-1-diet-with-luana slimming-world-turnpike-lane-hornsey jb-sound-equipment-hire go-glamorous-hair-beauty mindiraspice claire-johnston-celebrant beth-hill-celebrant melanin-hair-salon noir-28-london yanni-beauty-studio anyma-color-studio seven-hair-studio himba-wellness blac-opal-lounge elara-skin-studio sknspecialist london-lip-expert battersea-hair-studio mvey-london the-aesthetic-sisters kals-beauty-nook hayaatbeauty amanah-pilates omedis-house-studios nardo-and-co skin-sense-by-nikki forster-and-sons jroy ted-patios mariela-nails-london cmhairuk jade-nailed-it the-miyagi-studio keany-hair sugar-with-shay bookmaz-ltd evolimit-fitness norman-boulton-hair"
+          total=0; pass=0; fail=0
+          for slug in $slugs; do total=$((total+1)); out=$(curl -s -w '\n%{http_code}' "$base/$slug/"); code=$(printf '%s' "$out" | tail -n1); demo=no; hero=no; cta=no; printf '%s' "$out" | grep -q 'FREE DEMO PREVIEW' && demo=yes; printf '%s' "$out" | grep -q 'heroZoom' && hero=yes; printf '%s' "$out" | grep -q 'ctaShine' && cta=yes; if [ "$code" = 200 ] && [ $demo = yes ] && [ $hero = yes ] && [ $cta = yes ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL $slug http=$code demo=$demo heroZoom=$hero ctaShine=$cta"; fi; done
+          echo "RESULT total=$total passed=$pass failed=$fail"
+          if curl -s "$base/norman-boulton-hair/" | grep -qi 'Seven Hair'; then echo "NORMAN seven-hair-present"; else echo "NORMAN seven-hair-absent"; fi
+      - name: Remove temporary workflow
+        if: always()
+        run: |
+          rm -rf .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove temporary check workflow"
+          git push
